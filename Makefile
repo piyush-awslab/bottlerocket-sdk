@@ -23,4 +23,8 @@ publish:
 	@test $${REPOSITORY?not set!}
 	$(TOP)publish-sdk --registry=$(REGISTRY) --repository=$(REPOSITORY) --tag=$(VERSION) --short-sha=$(SHORT_SHA)
 
-.PHONY: all sdk publish
+test-uefi:
+	docker run --rm --security-opt label:disable \
+		-v "$(TOP)tests:/tests:ro" $(IMAGE_NAME) bash /tests/uefi-targets.sh
+
+.PHONY: all sdk publish test-uefi

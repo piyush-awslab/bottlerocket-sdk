@@ -7,8 +7,10 @@ target = [
   "@HOST_TRIPLE@",
   "aarch64-bottlerocket-linux-gnu",
   "aarch64-bottlerocket-linux-musl",
+  "aarch64-unknown-uefi",
   "x86_64-bottlerocket-linux-gnu",
   "x86_64-bottlerocket-linux-musl",
+  "x86_64-unknown-uefi",
 ]
 
 docs = false
@@ -20,6 +22,7 @@ tools = ["cargo", "clippy", "rustfmt", "rustdoc"]
 
 [rust]
 channel = "stable"
+lld = true
 codegen-units = 1
 codegen-units-std = 1
 debuginfo-level-std = 2
@@ -54,6 +57,9 @@ musl-root = "/aarch64-bottlerocket-linux-musl/sys-root/usr"
 crt-static = true
 llvm-libunwind = "in-tree"
 
+[target.aarch64-unknown-uefi]
+optimized-compiler-builtins = false
+
 [target.x86_64-bottlerocket-linux-gnu]
 cc = "x86_64-bottlerocket-linux-gnu-gcc"
 cxx = "x86_64-bottlerocket-linux-gnu-g++"
@@ -71,3 +77,6 @@ linker = "x86_64-bottlerocket-linux-musl-gcc"
 musl-root = "/x86_64-bottlerocket-linux-musl/sys-root/usr"
 crt-static = true
 llvm-libunwind = "in-tree"
+
+[target.x86_64-unknown-uefi]
+optimized-compiler-builtins = false
