@@ -30,12 +30,16 @@ for arch in x86_64 aarch64; do
     "${work}/main.rs" -o "${work}/${arch}.efi"
 done
 
+/usr/libexec/rust-uefi/bin/rustc --edition 2021 --target aarch64-unknown-uefi \
+  -C panic=abort -C opt-level=s \
+  "${work}/main.rs" -o "${work}/aarch64-dedicated.efi"
+
 python3 - "${work}" <<'EOF'
 import pathlib
 import struct
 import sys
 
-for arch, machine in (("x86_64", 0x8664), ("aarch64", 0xAA64)):
+for arch, machine in (("x86_64", 0x8664), ("aarch64", 0xAA64), ("aarch64-dedicated", 0xAA64)):
     image = (pathlib.Path(sys.argv[1]) / f"{arch}.efi").read_bytes()
     pe = struct.unpack_from("<I", image, 0x3C)[0]
     assert image[pe:pe + 4] == b"PE\0\0", arch

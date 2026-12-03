@@ -30,4 +30,28 @@ without requiring a C cross-compiler. Linux targets retain their existing builti
 Run `make test-uefi` to compile and inspect an EFI application for each target
 using the locally built SDK image.
 
+The SDK also installs a pinned upstream compiler at `/usr/libexec/rust-uefi`
+for ARM UEFI packages. The installation contains the complete official compiler,
+Cargo, native host libraries, and `aarch64-unknown-uefi` libraries. Its compiler
+libraries and linker remain private. The default Rust compiler and Linux targets
+retain their existing selection.
+
+ARM firmware packages select `/usr/libexec/rust-uefi/bin/cargo`, `rustc`, and
+`rustdoc` through the existing `__cargo`, `__rustc`, and `__rustdoc` RPM macros.
+The package target controls this choice on both native SDK hosts. The installer
+rejects a configured host architecture that differs from the native container.
+
+`hashes/rust-uefi` pins the upstream manifest and component archives independently
+of the default Rust release. To refresh it, run `tools/update-rust-uefi.sh VERSION
+EMPTY_DIRECTORY`. The updater verifies the release signatures with the checked-in
+Rust release key and records their results under `configs/rust-uefi`. Review the
+[signing identity](configs/rust-uefi/README.md) with the new pins.
+
+`make test-uefi` checks both default UEFI targets and the dedicated ARM target.
+It also verifies the private compiler's complete installed components, notices,
+native host execution, and actual shared-library resolution. These are compiler
+and link checks. Before release, build the real ARM and x86 loader packages and
+an OS Rust package on both native SDK hosts. Qualify boot, Secure Boot, settings,
+and updates against the resulting firmware artifacts.
+
 See the [BUILDING](https://github.com/bottlerocket-os/bottlerocket-sdk/blob/develop/BUILDING.md) guide for more details.
