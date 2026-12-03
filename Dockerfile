@@ -362,6 +362,22 @@ ENV PATH="/usr/libexec/rust/bin:$PATH" LD_LIBRARY_PATH="/usr/libexec/rust/lib"
 
 # =^..^=   =^..^=   =^..^=   =^..^=   =^..^=   =^..^=   =^..^=   =^..^=   =^..^=
 
+FROM sdk AS sdk-rust-uefi
+
+ARG HOST_ARCH
+USER root
+WORKDIR /home/builder/rust-uefi
+COPY ./hashes/rust-uefi ./hashes
+COPY ./configs/rust-uefi ./provenance
+COPY ./helpers/rust/install-uefi.py ./install-uefi.py
+RUN \
+  sdk-fetch hashes && \
+  python3 install-uefi.py --host-arch "${HOST_ARCH}" \
+    --inputs . --hashes hashes --provenance provenance \
+    --prefix /usr/libexec/rust-uefi \
+    --licenses /usr/share/licenses/rust-uefi \
+    --receipt-dir /usr/share/bottlerocket/rust-uefi
+
 FROM scratch AS sdk-llvm
 
 # Copy the LLVM install directly to `/usr`, so clang can auto-discover the
@@ -1027,6 +1043,10 @@ COPY --chown=0:0 --from=sdk-rust /usr/libexec/rust/ /usr/libexec/rust/
 COPY --chown=0:0 --from=sdk-rust \
   /home/builder/rust/licenses/ \
   /usr/share/licenses/rust/
+
+COPY --chown=0:0 --from=sdk-rust-uefi /usr/libexec/rust-uefi/ /usr/libexec/rust-uefi/
+COPY --chown=0:0 --from=sdk-rust-uefi /usr/share/licenses/rust-uefi/ /usr/share/licenses/rust-uefi/
+COPY --chown=0:0 --from=sdk-rust-uefi /usr/share/bottlerocket/rust-uefi/ /usr/share/bottlerocket/rust-uefi/
 
 # "sdk-llvm" has our LLVM toolchain.
 COPY --chown=0:0 --from=sdk-llvm / /

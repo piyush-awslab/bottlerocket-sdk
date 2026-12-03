@@ -1,3 +1,4 @@
 *.src.rpm
 *.tar.*
 **/target/
+!/configs/rust-uefi/signatures/*.asc
