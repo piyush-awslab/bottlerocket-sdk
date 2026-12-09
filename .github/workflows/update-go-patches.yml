@@ -47,6 +47,7 @@ jobs:
         with:
           base: develop
           branch: automation/go-patch-updates
+          delete-branch: true
           title: "chore(go): update carried Go patches"
           commit-message: "chore(go): update carried Go patches"
           body-path: ${{ runner.temp }}/go-patches.md
