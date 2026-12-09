@@ -1,0 +1,52 @@
+name: Update Go patches
+
+on:
+  pull_request:
+    paths:
+      - tools/update-go.sh
+      - tools/update-go-patches.py
+      - tools/tests/test_update_go_patches.py
+      - .github/workflows/update-go-patches.yml
+  schedule:
+    - cron: "23 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools/tests -p test_update_go_patches.py
+
+  update:
+    needs: test
+    if: >-
+      github.repository == 'piyush-awslab/bottlerocket-sdk' &&
+      github.ref == 'refs/heads/develop' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: go-patch-update-pr
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: develop
+      - name: Update Go patches and verify the diff
+        run: python3 tools/update-go-patches.py > "$RUNNER_TEMP/go-patches.md"
+      - name: Reconcile the Go patch PR
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          base: develop
+          branch: automation/go-patch-updates
+          title: "chore(go): update carried Go patches"
+          commit-message: "chore(go): update carried Go patches"
+          body-path: ${{ runner.temp }}/go-patches.md
