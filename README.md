@@ -24,4 +24,10 @@ The SDK can be built on either an **x86_64** or an **aarch64** host.
 make
 ```
 
+The Rust toolchain includes `x86_64-unknown-uefi` and `aarch64-unknown-uefi`.
+These targets use Rust compiler builtins so their libraries contain COFF objects
+without requiring a C cross-compiler. Linux targets retain their existing builtins.
+Run `make test-uefi` to compile and inspect an EFI application for each target
+using the locally built SDK image.
+
 See the [BUILDING](https://github.com/bottlerocket-os/bottlerocket-sdk/blob/develop/BUILDING.md) guide for more details.
