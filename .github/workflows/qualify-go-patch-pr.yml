@@ -1,0 +1,280 @@
+name: Qualify Go patch PR lifecycle temporarily
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [qualification/go-patches-20261209-b-base]
+
+permissions: {}
+
+concurrency:
+  group: qualification-go-patches-20261209-b
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  negative:
+    if: >-
+      github.repository == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.head.repo.full_name == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.base.repo.full_name == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.head.ref == 'qualification/go-patches-20261209-b-runner' &&
+      github.event.pull_request.base.ref == 'qualification/go-patches-20261209-b-base'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      verified: ${{ steps.verify_negative.outputs.verified }}
+    steps:
+      - name: Check out the reviewed runner commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: driver
+          persist-credentials: false
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for negative
+        id: helper_negative
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper negative
+
+      - name: Reconcile the temporary PR for negative
+        id: publish_negative
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/negative.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for negative
+        id: verify_negative
+        if: ${{ always() && steps.helper_negative.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_negative.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_negative.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_negative.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify negative
+
+  lifecycle:
+    needs: negative
+    if: >-
+      always() &&
+      github.repository == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.head.repo.full_name == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.base.repo.full_name == 'piyush-awslab/bottlerocket-sdk' &&
+      github.event.pull_request.head.ref == 'qualification/go-patches-20261209-b-runner' &&
+      github.event.pull_request.base.ref == 'qualification/go-patches-20261209-b-base'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Require the verified failure case
+        env:
+          NEGATIVE_VERIFIED: ${{ needs.negative.outputs.verified }}
+        run: test "$NEGATIVE_VERIFIED" = true
+
+      - name: Check out the reviewed runner commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: driver
+          persist-credentials: false
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for create
+        id: helper_create
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper create
+
+      - name: Reconcile the temporary PR for create
+        id: publish_create
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/create.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for create
+        id: verify_create
+        if: ${{ always() && steps.helper_create.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_create.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_create.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_create.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify create
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for repeat
+        id: helper_repeat
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper repeat
+
+      - name: Reconcile the temporary PR for repeat
+        id: publish_repeat
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/repeat.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for repeat
+        id: verify_repeat
+        if: ${{ always() && steps.helper_repeat.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_repeat.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_repeat.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_repeat.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify repeat
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Adopt only verified Go 1.26 content on the test base
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py adopt 1.26
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for refresh
+        id: helper_refresh
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper refresh
+
+      - name: Reconcile the temporary PR for refresh
+        id: publish_refresh
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/refresh.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for refresh
+        id: verify_refresh
+        if: ${{ always() && steps.helper_refresh.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_refresh.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_refresh.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_refresh.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify refresh
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Adopt only verified Go 1.27 content on the test base
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py adopt 1.27
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for obsolete
+        id: helper_obsolete
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper obsolete
+
+      - name: Reconcile the temporary PR for obsolete
+        id: publish_obsolete
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/obsolete.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for obsolete
+        id: verify_obsolete
+        if: ${{ always() && steps.helper_obsolete.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_obsolete.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_obsolete.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_obsolete.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify obsolete
+
+      - name: Check out the current test base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: piyush-awslab/bottlerocket-sdk
+          ref: qualification/go-patches-20261209-b-base
+          path: sdk
+
+      - name: Run the unchanged helper for settled
+        id: helper_settled
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py helper settled
+
+      - name: Reconcile the temporary PR for settled
+        id: publish_settled
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          path: sdk
+          base: qualification/go-patches-20261209-b-base
+          branch: qualification/go-patches-20261209-b-automation
+          title: "test(go): qualify patch PR automation temporarily"
+          commit-message: "test(go): qualify patch PR automation"
+          body-path: ${{ runner.temp }}/go-pr-qualification/settled.md
+          delete-branch: true
+
+      - name: Assert real GitHub state for settled
+        id: verify_settled
+        if: ${{ always() && steps.helper_settled.outcome != 'skipped' }}
+        env:
+          HELPER_OUTCOME: ${{ steps.helper_settled.outcome }}
+          PUBLISHER_OUTCOME: ${{ steps.publish_settled.outcome }}
+          ACTION_OUTPUTS: ${{ toJSON(steps.publish_settled.outputs) }}
+        run: python3 driver/tools/tests/qualify-go-patch-pr.py verify settled
